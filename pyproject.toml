@@ -1,0 +1,24 @@
+[project]
+name = "shoptalk"
+version = "0.1.0"
+description = "Agentic CLI chat tool with multi-turn conversation support"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.0",
+    "pydantic-ai",
+    "ollama",
+    "rich>=13.0",
+]
+
+[project.scripts]
+shoptalk = "src.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.uv]
+dev-dependencies = []
