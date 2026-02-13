@@ -4,6 +4,7 @@ from rich.panel import Panel
 from rich.markdown import Markdown
 from rich.table import Table
 from src.models.message import Message, MessageRole, ToolCall
+from src.models.config import Config
 
 
 class DisplayService:
@@ -104,4 +105,30 @@ Type your message and press Enter to start chatting.
             title="🔧 Tool Execution",
             border_style="yellow"
         ))
+        self.console.print()
+
+    def display_settings(self, config: Config, cli_args: dict) -> None:
+        """Display current settings with source indicators.
+
+        Args:
+            config: Current configuration
+            cli_args: CLI arguments to determine sources
+        """
+        table = Table(title="Current Settings", show_header=True, header_style="bold cyan")
+        table.add_column("Setting", style="cyan")
+        table.add_column("Value", style="green")
+        table.add_column("Source", style="yellow")
+
+        # Determine sources for each setting
+        settings = [
+            ("model", config.model, "CLI" if cli_args.get("model") else "config file"),
+            ("temperature", str(config.temperature), "CLI" if cli_args.get("temperature") is not None else "config file"),
+            ("max_tokens", str(config.max_tokens), "CLI" if cli_args.get("max_tokens") is not None else "config file"),
+            ("save_directory", config.save_directory, "config file"),
+        ]
+
+        for setting, value, source in settings:
+            table.add_row(setting, value, source)
+
+        self.console.print(table)
         self.console.print()

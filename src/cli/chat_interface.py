@@ -3,8 +3,10 @@ from typing import Optional
 from pathlib import Path
 from src.models.conversation import Conversation
 from src.models.message import Message, MessageRole
+from src.models.config import Config
 from src.services.agent_service import AgentService
 from src.services.persistence_service import PersistenceService
+from src.services.config_service import ConfigService
 from src.cli.display import DisplayService
 
 
@@ -13,26 +15,29 @@ class ChatInterface:
 
     def __init__(
         self,
-        model_name: str = "llama2",
-        temperature: float = 0.7,
-        max_tokens: int = 1000,
+        config: Config,
+        config_service: ConfigService,
+        cli_args: dict,
         load_conversation: Optional[str] = None
     ):
         """Initialize chat interface.
 
         Args:
-            model_name: Ollama model to use
-            temperature: LLM sampling temperature
-            max_tokens: Maximum tokens to generate
+            config: Configuration object with all settings
+            config_service: ConfigService for reset operations
+            cli_args: CLI arguments for tracking source of settings
             load_conversation: Optional path to conversation file to load
         """
+        self.config = config
+        self.config_service = config_service
+        self.cli_args = cli_args
         self.agent_service = AgentService(
-            model_name=model_name,
-            temperature=temperature,
-            max_tokens=max_tokens
+            model_name=config.model,
+            temperature=config.temperature,
+            max_tokens=config.max_tokens
         )
         self.display = DisplayService()
-        self.persistence = PersistenceService()
+        self.persistence = PersistenceService(conversations_dir=config.save_directory)
         self.conversation: Optional[Conversation] = None
         self.load_conversation_path = load_conversation
 
@@ -90,6 +95,22 @@ class ChatInterface:
                         self.display.display_error(f"Error saving conversation: {e}")
                     continue
 
+                # Check for settings command
+                if user_input.lower() == "settings":
+                    self.display.display_settings(self.config, self.cli_args)
+                    continue
+
+                # Check for reset settings command
+                if user_input.lower() == "reset settings":
+                    try:
+                        self.config_service.reset_config()
+                        self.display.display_info(
+                            "Settings reset to defaults. Changes will take effect on next launch."
+                        )
+                    except Exception as e:
+                        self.display.display_error(f"Error resetting settings: {e}")
+                    continue
+
                 # Create user message and add to conversation
                 user_message = Message(
                     role=MessageRole.USER,
@@ -130,6 +151,8 @@ class ChatInterface:
         """Display available commands."""
         help_text = """Available commands:
 - exit, quit: End the conversation
-- save: Save conversation to file (User Story 3)
+- save: Save conversation to file
+- settings: Display current configuration
+- reset settings: Reset configuration to defaults (takes effect on next launch)
 - help: Show this help message"""
         self.display.display_info(help_text)

@@ -8,6 +8,8 @@ dependencies = [
     "pydantic-ai",
     "ollama",
     "rich>=13.0",
+    "tomli>=2.0.0",
+    "tomli-w>=1.0.0",
 ]
 
 [project.scripts]
