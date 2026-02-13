@@ -28,6 +28,10 @@ env/
 .DS_Store
 Thumbs.db
 
+# Logs and Environment
+*.log
+.env*
+
 # Project-specific
 .conversations/
 
